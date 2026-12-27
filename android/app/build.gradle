@@ -1,0 +1,39 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "ru.redsms.smsrunner"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "ru.redsms.smsrunner"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs = [layout.buildDirectory.dir("generated/gameAssets").get().asFile]
+        }
+    }
+}
+
+def syncGameAssets = tasks.register("syncGameAssets", Copy) {
+    from(rootProject.file("../play-offline.html"))
+    into(layout.buildDirectory.dir("generated/gameAssets"))
+    rename { "index.html" }
+    doLast {
+        if (!layout.buildDirectory.file("generated/gameAssets/index.html").get().asFile.exists()) {
+            throw new GradleException("Run node build-offline.cjs before building the Android app.")
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(syncGameAssets) }

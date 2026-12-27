@@ -25,3 +25,16 @@
 ## GitHub Pages
 
 В настройках репозитория откройте **Settings → Pages**, выберите **Deploy from a branch**, затем **main / (root)**.
+
+## Android APK
+
+Готовый отладочный APK собирается в **Actions → Build Android APK**. После успешной сборки он доступен в `downloads/SMS-Runner-debug.apk` и в артефактах запуска Actions. Игра запускается внутри Android WebView и работает без сети. Минимальная версия Android — 8.0 (API 26).
+
+Для локальной сборки нужны JDK 17, Gradle 8.9 и Android SDK с платформой API 35 и Build Tools 35.0.0.
+
+```sh
+node build-offline.cjs
+gradle -p android :app:assembleDebug
+```
+
+APK появится в `android/app/build/outputs/apk/debug/app-debug.apk`. Отладочная подпись предназначена для тестирования. При установке новой сборки с другой отладочной подписью Android может потребовать удалить предыдущую версию, что удалит её локальный прогресс. Для распространения через магазин нужна постоянная подпись релиза.
