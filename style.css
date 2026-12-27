@@ -108,3 +108,16 @@ footer{text-align:center;font-size:12px;color:#858b95;margin-top:24px}footer spa
   .shell:fullscreen .intro,.shell:fullscreen .guide,.shell:fullscreen .legend,.shell:fullscreen footer{display:none}
   .immersive .cabinet,.shell:fullscreen .cabinet{width:min(100%,calc((100dvh - 145px)*2 + 20px));margin:auto 0}
 }
+
+.route-progress{display:flex;align-items:center;gap:9px;padding:0 12px 10px;color:#737985;font-size:10px;font-weight:750;font-variant-numeric:tabular-nums}
+.route-track{height:5px;flex:1;border-radius:8px;background:#f2e1e3;overflow:hidden}
+.route-track i{display:block;height:100%;width:0;background:var(--red);border-radius:8px;transition:width .12s linear}
+.panel-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.secondary{border:1px solid #e7b9c0;background:#fff4f5;color:#b82033;border-radius:9px;padding:9px 12px;font-size:13px;font-weight:750}
+.secondary[hidden]{display:none}
+.progress-summary{font-size:13px;font-weight:700;color:var(--red);margin:12px 0 0}
+.tile-best{font-size:11px;font-weight:750;color:#237b5e}
+@media (pointer:coarse) and (orientation:landscape), (max-width:900px) and (max-height:500px) and (orientation:landscape){
+  .game-session .route-progress{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 43px);left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));padding:2px 8px;background:#ffffffe0;border-radius:8px}
+}
+@media(max-width:600px){.route-progress{padding:0 5px 8px}.panel-actions{gap:6px}.secondary{padding:6px 9px;font-size:11px}}

@@ -24,6 +24,7 @@ const maps = [
    enemies:[[360,402,310,490],[810,402,700,1040],[1380,402,1240,1580],[1950,402,1790,2180],[2510,402,2380,2770],[3110,402,2980,3390],[3740,402,3590,3990]]}
 ];
 maps.push(...createExtraLevels());
+let levelStartCoins=0, noticeUntil=0, lastRoutePercent=-1;
 let state = "ready", level = 0, coins = 0, lives = 3, map, player, pickups, enemies, particles, camera = 0, clock = 0, soundOn = true, audio, keys = new Set(), jumpBuffer = 0, checkpoint = 0;
 function beep(freq=440, duration=.09, type="sine", end=0) {
   if (!soundOn) return;
@@ -39,6 +40,7 @@ function beep(freq=440, duration=.09, type="sine", end=0) {
 }
 function loadLevel() {
   map=maps[level]; checkpoint=0; camera=0; keys.clear(); jumpBuffer=0;
+  levelStartCoins=coins; noticeUntil=0; lastRoutePercent=-1;
   player={x:85,y:FLOOR-34,w:24,h:34,vx:0,vy:0,ground:true,face:1,coyote:.1,inv:0};
   pickups=[];
   map.ground.forEach(([a,b]) => {for(let x=a+100;x<b-35;x+=76) pickups.push({x,y:FLOOR-35,got:false});});
@@ -46,7 +48,17 @@ function loadLevel() {
   enemies=map.enemies.map(([x,y,min,max],i)=>({x,y:y-23,min,max,dir:i%2?1:-1,alive:true}));
   particles=[]; updateHud();
 }
+function updateRoute(){
+  if(!player || !map)return;
+  const percent=Math.max(0,Math.min(100,Math.floor((player.x-85)/(map.length-95-85)*100)));
+  if(percent===lastRoutePercent)return;
+  lastRoutePercent=percent;
+  $("routeFill").style.width=percent+"%";
+  $("routePercent").textContent=percent+"%";
+  $("routeProgress").setAttribute("aria-valuenow",String(percent));
+}
 function updateHud(){
+  updateRoute();
   document.body.classList.toggle("game-active",state==="playing");
   document.body.classList.toggle("game-session",state!=="ready");
   $("coins").textContent=coins; $("level").textContent=(level+1)+" / "+maps.length;
@@ -69,6 +81,9 @@ function overlay(mode) {
     $("mark").textContent=mark; $("kicker").textContent=kicker; $("overlayTitle").textContent=title;
     $("overlayText").textContent=desc; $("primary").innerHTML=button+' <span>→</span>';
   }
+  const next=nextUnfinished(maps.length);
+  $("resumeRun").hidden=!(mode==="ready" && completedCount()>0 && next>=0);
+  if(!$("resumeRun").hidden)$("resumeRun").textContent="Продолжить с уровня "+(next+1);
   updateHud();
 }
 function start() {
@@ -83,6 +98,11 @@ function togglePause(){
   else if(state==="paused") start();
 }
 $("primary").addEventListener("click",start);
+$("resumeRun").addEventListener("click",()=>{
+  const next=nextUnfinished(maps.length);
+  if(next<0)return;
+  level=next;coins=0;lives=3;loadLevel();start();
+});
 $("pause").addEventListener("click",togglePause);
 $("sound").addEventListener("click",()=>{
   soundOn=!soundOn; $("sound").querySelector(".sound-label").textContent=soundOn?"Звук вкл.":"Звук выкл.";
@@ -170,9 +190,17 @@ function step(dt){
     }
   }
   if(p.y>H+50){if(p.inv>0)p.inv=0;hurt();}
-  // Each safe island provides a respawn point after crossing its midpoint.
-  for(const [a,b] of map.ground){if(p.ground && p.x>a+70 && p.x<b-30)checkpoint=Math.max(checkpoint,a+35);}
-  if(p.x>map.length-95 && p.ground){state=level===maps.length-1?"won":"clear";beep(520,.3,"triangle",1040);overlay(state);}
+  for(const [a,b] of map.ground){
+    if(p.ground && p.x>a+70 && p.x<b-30 && a+35>checkpoint){
+      checkpoint=a+35;
+      if(a>0){noticeUntil=clock+1.6;burst(a+18,FLOOR-45,"#64c9a1",12);beep(540,.15,"triangle",810);}
+    }
+  }
+  updateRoute();
+  if(p.x>map.length-95 && p.ground){
+    recordLevel(level,coins-levelStartCoins);
+    state=level===maps.length-1?"won":"clear";beep(520,.3,"triangle",1040);overlay(state);
+  }
   camera+=(Math.max(0,Math.min(map.length-viewWidth,p.x-viewWidth*.323))-camera)*Math.min(1,dt*7);
   particles.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=550*dt;q.life-=dt;});
   particles=particles.filter(q=>q.life>0);
@@ -280,6 +308,7 @@ function drawWorld(){
   for(const [a,b] of map.ground){
     if(!visible(a,b-a))continue;
     terrain(a,FLOOR,b-a,100);
+    if(a>0)drawCheckpoint(a+12,a+35<=checkpoint);
     for(let x=a+24;x<b-15;x+=72){
       rect(x,FLOOR-6,6,6,"#f46a70");rect(x+9,FLOOR-3,12,3,"#e93644");
     }
@@ -301,6 +330,14 @@ function drawWorld(){
   drawPlayer();
   for(const q of particles)rect(q.x,q.y,3,3,q.color);
   ctx.restore();
+}
+function drawCheckpoint(x,active){
+  const color=active?"#23966e":"#a75c69";
+  rect(x,FLOOR-51,3,51,"#563e50");
+  rect(x-3,FLOOR-54,9,6,color);
+  rect(x+3,FLOOR-48,21,12,color);
+  rect(x+6,FLOOR-45,9,3,"#fff4ef");
+  rect(x-3,FLOOR-3,9,3,"#563e50");
 }
 function drawPlayer(){
   const p=player;
@@ -329,6 +366,12 @@ function label(x,y,text,color){
   d.fillStyle=color;d.textAlign="center";d.textBaseline="middle";d.fillText(text,x,y-5);
 }
 function drawLabels(){
+  if(state==="playing" && clock<noticeUntil){
+    const d=display;
+    d.save();d.fillStyle="#237b5e";d.beginPath();d.roundRect(viewWidth/2-89,44,178,28,8);d.fill();
+    d.fillStyle="#fff";d.font="700 13px Arial, sans-serif";d.textAlign="center";d.textBaseline="middle";
+    d.fillText("✓  Точка сохранена",viewWidth/2,58);d.restore();
+  }
   const offset=Math.round(camera/3)*3;
   for(let i=0;i<enemies.length;i++){
     const e=enemies[i],x=e.x+12-offset;

@@ -29,6 +29,9 @@
       <button id="fullscreen" class="fullscreen" type="button" aria-label="На весь экран" title="На весь экран">⛶</button>
       <button id="pause" class="pause" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
     </div>
+    <div class="route-progress" id="routeProgress" role="progressbar" aria-label="Прогресс уровня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="route-track"><i id="routeFill"></i></span><span id="routePercent">0%</span>
+    </div>
     <div class="screen" id="screen">
       <canvas id="game" width="960" height="480" aria-label="Платформер SMS Runner"></canvas>
       <div class="overlay" id="overlay">
@@ -36,7 +39,10 @@
           <div class="panel-kicker" id="kicker"><span class="kicker-dot"></span> СЕТЬ ГОТОВА</div>
           <h2 id="overlayTitle">Начнём игру</h2>
           <p id="overlayText">Помоги SMS-сообщению добраться до узла доставки.</p>
-          <button id="primary" class="primary">Играть <span>→</span></button>
+          <div class="panel-actions">
+            <button id="primary" class="primary">Играть <span>→</span></button>
+            <button id="resumeRun" class="secondary" type="button" hidden>Продолжить</button>
+          </div>
           <span id="mark" hidden>✉</span>
         </div>
       </div>
@@ -67,6 +73,7 @@
   <div id="levelList" class="level-list"></div>
 </dialog>
 <script src="levels.js"></script>
+<script src="progress.js"></script>
 <script src="game.js"></script>
 <script src="picker.js"></script>
 <script src="mobile.js"></script>
