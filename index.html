@@ -72,6 +72,16 @@
   <button id="closePicker" class="close-picker" type="button" aria-label="Закрыть">×</button></div>
   <div id="levelList" class="level-list"></div>
 </dialog>
+<div id="bootWarning" class="boot-warning" role="alert" hidden>
+  Игра не смогла загрузиться. <button type="button" onclick="location.reload()">Перезагрузить</button>
+</div>
+<script>
+window.addEventListener("error", function (event) {
+  if (event.message || (event.target && event.target.tagName === "SCRIPT")) {
+    document.getElementById("bootWarning").hidden = false;
+  }
+}, true);
+</script>
 <script src="levels.js"></script>
 <script src="progress.js"></script>
 <script src="game.js"></script>
