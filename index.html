@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RedSMS — SMS Runner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <div class="brand" aria-label="RedSMS Arcade">
+      <svg class="brand-icon" viewBox="0 0 44 40" aria-hidden="true"><path d="M5 3h34a5 5 0 0 1 5 5v20a5 5 0 0 1-5 5H21L10 40v-7H5a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="currentColor"/><path d="m8 11 14 10 14-10M8 26l10-8m18 8-10-8" fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Red<span class="red">SMS</span><small> ARCADE</small></span>
+    </div>
+    <button id="sound" class="sound" aria-label="Выключить звук" title="Звук"><span class="sound-icon">♪</span> <span class="sound-label">Звук вкл.</span></button>
+  </header>
+  <section class="intro">
+    <div class="eyebrow"><i></i> REDSMS ARCADE <span>/</span> ИГРА 01</div>
+    <h1>SMS Runner<span class="title-dot">.</span></h1>
+    <p>Доставь сообщение через сеть. Собирай пакеты и обходи сетевых ботов.</p>
+  </section>
+  <section class="cabinet" aria-label="Игровое поле">
+    <div class="hud">
+      <div class="stat"><span class="stat-icon packet" aria-hidden="true">✉</span><span><small>ПАКЕТЫ</small><b id="coins">0</b></span></div>
+      <div class="stat"><span class="stat-icon level-icon" aria-hidden="true">▥</span><span><small>УРОВЕНЬ</small><b id="level">1 / 30</b></span></div>
+      <div class="stat"><span class="stat-icon heart" aria-hidden="true">♥</span><span><small>ЖИЗНИ</small><b id="lives">3</b></span></div>
+      <button id="chooseLevel" class="choose-level" type="button" aria-haspopup="dialog">▦ <span>Уровни</span></button>
+      <button id="fullscreen" class="fullscreen" type="button" aria-label="На весь экран" title="На весь экран">⛶</button>
+      <button id="pause" class="pause" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
+    </div>
+    <div class="screen" id="screen">
+      <canvas id="game" width="960" height="480" aria-label="Платформер SMS Runner"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <div class="panel-kicker" id="kicker"><span class="kicker-dot"></span> СЕТЬ ГОТОВА</div>
+          <h2 id="overlayTitle">Начнём игру</h2>
+          <p id="overlayText">Помоги SMS-сообщению добраться до узла доставки.</p>
+          <button id="primary" class="primary">Играть <span>→</span></button>
+          <span id="mark" hidden>✉</span>
+        </div>
+      </div>
+    </div>
+    <div class="touch" aria-label="Сенсорное управление">
+      <div><button data-key="left" aria-label="Влево">◀</button><button data-key="right" aria-label="Вправо">▶</button></div>
+      <button data-key="jump" aria-label="Прыжок"><span class="jump-arrow">↑</span><span>Прыжок</span></button>
+    </div>
+    <div class="cab-foot"><span><i></i> <span id="status">Ожидание запуска</span></span><span id="world">01 · SMS-узел</span></div>
+  </section>
+  <p class="mobile-tip">Для удобства поверни телефон горизонтально.</p>
+  <section class="guide" aria-label="Управление">
+    <div class="guide-title">Управление</div>
+    <div class="hint"><div><kbd>←</kbd> <kbd>→</kbd></div><span>Движение</span></div>
+    <div class="hint"><div><kbd>Space</kbd></div><span>Прыжок</span></div>
+    <div class="hint"><div><kbd>P</kbd></div><span>Пауза</span></div>
+    <div class="hint"><div><kbd>R</kbd></div><span>Уровень заново</span></div>
+  </section>
+  <section class="legend" aria-label="Сетевые боты">
+    <span class="legend-title">Сетевые боты</span>
+    <span><i class="op mts"></i>МТС</span><span><i class="op mega"></i>МегаФон</span><span><i class="op beeline"></i>Билайн</span><span><i class="op t2"></i>T2</span>
+  </section>
+  <footer>RedSMS Arcade <span>·</span> Игровая стилизация</footer>
+</main>
+<dialog id="levelPicker" aria-labelledby="pickerTitle">
+  <div class="picker-head"><div><div class="eyebrow">REDSMS ARCADE</div><h2 id="pickerTitle">Выбор уровня</h2></div>
+  <button id="closePicker" class="close-picker" type="button" aria-label="Закрыть">×</button></div>
+  <div id="levelList" class="level-list"></div>
+</dialog>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+<script src="picker.js"></script>
+<script src="mobile.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const path=require("node:path"),root=path.resolve(__dirname,"..");
+const noop=()=>{};
+const ctx=new Proxy({createLinearGradient:()=>({addColorStop:noop}),measureText:t=>({width:t.length*7})},{
+  get:(o,k)=>k in o?o[k]:noop,set:(o,k,v)=>(o[k]=v,true)
+});
+const els={};
+const make=()=>({getContext:()=>ctx,addEventListener:noop,querySelector:()=>({textContent:""}),setAttribute:noop,blur:noop,style:{},dataset:{}});
+const document={getElementById:id=>els[id] ||= make(),querySelectorAll:()=>[],addEventListener:noop,activeElement:null,createElement:make,body:{classList:{toggle:noop}}};
+const sandbox={document,window:{addEventListener:noop,matchMedia:()=>({matches:false})},performance:{now:()=>0},requestAnimationFrame:noop,HTMLElement:class{},console,Math};
+vm.createContext(sandbox);
+const run=s=>vm.runInContext(s,sandbox);
+for(const f of ["levels.js","game.js","picker.js"])run(fs.readFileSync(path.join(root,f),"utf8"));
+assert.equal(run("maps.length"),30);
+assert.equal(run("new Set(maps.map(m=>m.name)).size"),30);
+const issues=run(`maps.flatMap((m,i)=>{
+ const bad=[];
+ for(let j=1;j<m.ground.length;j++){const gap=m.ground[j][0]-m.ground[j-1][1];if(gap>155||gap<0)bad.push("gap "+gap);}
+ for(const [x,y,w] of m.platforms)if(x<0||x+w>m.length||y>=402)bad.push("platform");
+ for(const [x,y,min,max] of m.enemies)if(min>x||x>max||!m.ground.some(([a,b])=>min>=a&&max+25<=b))bad.push("enemy");
+ return bad.map(s=>[i+1,s]);
+})`);
+assert.equal(issues.length,0,JSON.stringify(issues));
+const results=run(`Array.from({length:30},(_,i)=>{
+ level=i;coins=0;lives=99;loadLevel();state="playing";enemies=[];press("right");
+ let held=0,ticks=0;
+ for(;ticks<12000 && state==="playing";ticks++){
+  const island=map.ground.find(([a,b])=>player.x>=a-24 && player.x<b);
+  if(held>0 && --held===0)release("jump");
+  if(island && player.ground && player.x+player.w>island[1]-42 && island[1]<map.length && !keys.has("jump")){
+   press("jump");held=35;
+  }
+  step(1/120);
+ }
+ return {level:i+1,state,lost:99-lives,ticks};
+})`);
+const failed=results.filter(r=>!["clear","won"].includes(r.state)||r.lost>0);
+assert.equal(failed.length,0,JSON.stringify(failed));
+console.log("30 levels passed geometry and automated traversal (without enemies).");
+run('window.matchMedia=()=>({matches:true});resizeGame();render();');
+assert.equal(run('viewWidth'),480);
+run('window.matchMedia=()=>({matches:false});resizeGame();render();');
+assert.equal(run('viewWidth'),960);
+console.log("Portrait and landscape viewport rendering passed.");
