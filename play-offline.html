@@ -132,6 +132,13 @@ footer{text-align:center;font-size:12px;color:#858b95;margin-top:24px}footer spa
 .boot-warning{position:fixed;z-index:200;bottom:12px;left:12px;right:12px;margin:auto;max-width:460px;padding:12px 16px;background:#fff4f5;color:#a51d30;border:1px solid #e63240;border-radius:10px;font-size:14px;box-shadow:0 4px 18px #32212a30}
 .boot-warning[hidden]{display:none}
 .boot-warning button{border:0;background:#e63240;color:white;border-radius:6px;padding:5px 9px;margin-left:4px}
+#achievementPicker{border:1px solid var(--line);border-radius:18px;background:white;color:var(--ink);padding:22px;width:min(520px,94vw);max-height:85vh}
+#achievementPicker::backdrop{background:#28233180;backdrop-filter:blur(2px)}
+.achievement-row{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;color:var(--muted);font-size:13px}
+.achievement-row.unlocked{border-color:#8dcbb3;background:#effaf5;color:#237b5e}
+.achievement-toast{position:fixed;z-index:250;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#292c36;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 5px 20px #2224;font-weight:750;font-size:14px;pointer-events:none;max-width:90vw;text-align:center}
+.achievement-toast[hidden]{display:none}
+@media(max-width:700px){.hud{gap:5px}.hud .stat{gap:3px}.hud .choose-level{padding:5px 7px}.hud .choose-level span{display:none}#chooseAchievements{margin-left:auto}}
 
 </style>
 </head>
@@ -154,6 +161,7 @@ footer{text-align:center;font-size:12px;color:#858b95;margin-top:24px}footer spa
       <div class="stat"><span class="stat-icon packet" aria-hidden="true">✉</span><span><small>ПАКЕТЫ</small><b id="coins">0</b></span></div>
       <div class="stat"><span class="stat-icon level-icon" aria-hidden="true">▥</span><span><small>УРОВЕНЬ</small><b id="level">1 / 30</b></span></div>
       <div class="stat"><span class="stat-icon heart" aria-hidden="true">♥</span><span><small>ЖИЗНИ</small><b id="lives">3</b></span></div>
+      <button id="chooseAchievements" class="choose-level" type="button" aria-haspopup="dialog" aria-label="Достижения">🏆 <span>Достижения</span></button>
       <button id="chooseLevel" class="choose-level" type="button" aria-haspopup="dialog">▦ <span>Уровни</span></button>
       <button id="fullscreen" class="fullscreen" type="button" aria-label="На весь экран" title="На весь экран">⛶</button>
       <button id="pause" class="pause" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
@@ -201,6 +209,12 @@ footer{text-align:center;font-size:12px;color:#858b95;margin-top:24px}footer spa
   <button id="closePicker" class="close-picker" type="button" aria-label="Закрыть">×</button></div>
   <div id="levelList" class="level-list"></div>
 </dialog>
+<dialog id="achievementPicker" aria-labelledby="achievementTitle">
+  <div class="picker-head"><div><div class="eyebrow">REDSMS ARCADE</div><h2 id="achievementTitle">Достижения</h2></div>
+  <button id="closeAchievements" class="close-picker" aria-label="Закрыть">×</button></div>
+  <div id="achievementList" class="level-list"></div>
+</dialog>
+<div id="achievementToast" class="achievement-toast" role="status" hidden></div>
 <div id="bootWarning" class="boot-warning" role="alert" hidden>
   Игра не смогла загрузиться. <button type="button" onclick="location.reload()">Перезагрузить</button>
 </div>
@@ -337,7 +351,7 @@ const maps = [
    enemies:[[360,402,310,490],[810,402,700,1040],[1380,402,1240,1580],[1950,402,1790,2180],[2510,402,2380,2770],[3110,402,2980,3390],[3740,402,3590,3990]]}
 ];
 maps.push(...createExtraLevels());
-let levelStartCoins=0, noticeUntil=0, lastRoutePercent=-1;
+let attemptLives=3, levelStartCoins=0, noticeUntil=0, lastRoutePercent=-1;
 let state = "ready", level = 0, coins = 0, lives = 3, map, player, pickups, enemies, particles, camera = 0, clock = 0, soundOn = true, audio, keys = new Set(), jumpBuffer = 0, checkpoint = 0;
 function beep(freq=440, duration=.09, type="sine", end=0) {
   if (!soundOn) return;
@@ -353,7 +367,7 @@ function beep(freq=440, duration=.09, type="sine", end=0) {
 }
 function loadLevel() {
   map=maps[level]; checkpoint=0; camera=0; keys.clear(); jumpBuffer=0;
-  levelStartCoins=coins; noticeUntil=0; lastRoutePercent=-1;
+  levelStartCoins=coins; attemptLives=lives; noticeUntil=0; lastRoutePercent=-1;
   player={x:85,y:FLOOR-34,w:24,h:34,vx:0,vy:0,ground:true,face:1,coyote:.1,inv:0};
   pickups=[];
   map.ground.forEach(([a,b]) => {for(let x=a+100;x<b-35;x+=76) pickups.push({x,y:FLOOR-35,got:false});});
@@ -425,7 +439,7 @@ const bindings={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",Spa
 function press(key){if(key==="jump"&&!keys.has(key)) jumpBuffer=.13; keys.add(key);}
 function release(key){keys.delete(key); if(key==="jump" && player.vy< -220) player.vy=-220;}
 document.addEventListener("keydown",e=>{
-  if($("levelPicker").open)return;
+  if($("levelPicker").open || $("achievementPicker").open)return;
   if(bindings[e.code] && state==="playing"){e.preventDefault();if(!e.repeat) press(bindings[e.code]);}
   else if(e.code==="KeyP"&&!e.repeat){e.preventDefault();togglePause();}
   else if(e.code==="KeyR"&&!e.repeat){e.preventDefault();restart();}
@@ -472,7 +486,7 @@ function step(dt){
   const dir=(keys.has("right")?1:0)-(keys.has("left")?1:0);
   if(dir){p.face=dir;p.vx=Math.max(-255,Math.min(255,p.vx+dir*2100*dt));}
   else {p.vx*=Math.pow(.0003,dt);if(Math.abs(p.vx)<3)p.vx=0;}
-  if(jumpBuffer>0 && p.coyote>0){p.vy=-610;p.ground=false;p.coyote=0;jumpBuffer=0;beep(340,.15,"square",620);}
+  if(jumpBuffer>0 && p.coyote>0){countAchievement("jumps");p.vy=-610;p.ground=false;p.coyote=0;jumpBuffer=0;beep(340,.15,"square",620);}
   p.x=Math.max(0,Math.min(map.length-24,p.x+p.vx*dt));
   const solids=map.ground.map(([a,b])=>({x:a,y:FLOOR,w:b-a,h:120})).concat(map.platforms.map(([x,y,w])=>({x,y,w,h:18})));
   for(const s of solids){
@@ -490,7 +504,7 @@ function step(dt){
   }
   for(const c of pickups){
     if(!c.got && Math.abs(p.x+p.w/2-c.x)<22 && Math.abs(p.y+p.h/2-c.y)<26){
-      c.got=true;coins++;burst(c.x,c.y,"#ff5361",6);beep(760,.1,"sine",1100);updateHud();
+      c.got=true;coins++;countAchievement("packets");burst(c.x,c.y,"#ff5361",6);beep(760,.1,"sine",1100);updateHud();
     }
   }
   for(const e of enemies){
@@ -498,7 +512,7 @@ function step(dt){
     e.x+=e.dir*58*dt;
     if(e.x<=e.min){e.x=e.min;e.dir=1;} if(e.x>=e.max){e.x=e.max;e.dir=-1;}
     if(p.x<e.x+25 && p.x+p.w>e.x && p.y<e.y+23 && p.y+p.h>e.y){
-      if(p.vy>0 && oldY+p.h<=e.y+10){e.alive=false;p.vy=-390;p.ground=false;burst(e.x+12,e.y,"#ff7980");beep(280,.12,"square",150);}
+      if(p.vy>0 && oldY+p.h<=e.y+10){e.alive=false;countAchievement("stomps");p.vy=-390;p.ground=false;burst(e.x+12,e.y,"#ff7980");beep(280,.12,"square",150);}
       else hurt();
     }
   }
@@ -506,12 +520,15 @@ function step(dt){
   for(const [a,b] of map.ground){
     if(p.ground && p.x>a+70 && p.x<b-30 && a+35>checkpoint){
       checkpoint=a+35;
-      if(a>0){noticeUntil=clock+1.6;burst(a+18,FLOOR-45,"#64c9a1",12);beep(540,.15,"triangle",810);}
+      if(a>0){countAchievement("nodes");noticeUntil=clock+1.6;burst(a+18,FLOOR-45,"#64c9a1",12);beep(540,.15,"triangle",810);}
     }
   }
   updateRoute();
   if(p.x>map.length-95 && p.ground){
     recordLevel(level,coins-levelStartCoins);
+    countAchievement("levels");
+    if(lives===attemptLives)countAchievement("clean");
+    checkAchievements();
     state=level===maps.length-1?"won":"clear";beep(520,.3,"triangle",1040);overlay(state);
   }
   camera+=(Math.max(0,Math.min(map.length-viewWidth,p.x-viewWidth*.323))-camera)*Math.min(1,dt*7);
@@ -731,6 +748,72 @@ function frame(now){
   render();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+</script>
+<script>
+"use strict";
+const achievementList=[
+  {id:"first",name:"На связи",hint:"Собери первый SMS-пакет.",test:s=>s.packets>=1},
+  {id:"flood",name:"Завал эсэмэсками",hint:"Собери 100 SMS-пакетов.",test:s=>s.packets>=100},
+  {id:"storm",name:"SMS-шторм",hint:"Собери 500 SMS-пакетов.",test:s=>s.packets>=500},
+  {id:"jump",name:"Прыжок в сеть",hint:"Прыгни 50 раз.",test:s=>s.jumps>=50},
+  {id:"bounce",name:"Сигнал отскочил",hint:"Отскочи от сетевого бота.",test:s=>s.stomps>=1},
+  {id:"node",name:"Надёжный узел",hint:"Активируй 10 контрольных точек.",test:s=>s.nodes>=10},
+  {id:"delivery",name:"Доставлено",hint:"Пройди любой уровень.",test:s=>s.levels>=1},
+  {id:"perfect",name:"Чистая линия",hint:"Пройди уровень без потери жизни.",test:s=>s.clean>=1},
+  {id:"network",name:"Вся сеть на связи",hint:"Пройди все 30 уровней.",test:s=>Object.keys(progress.best).length===30}
+];
+const achievementKey="sms-runner-achievements-v1";
+const statNames=["packets","jumps","stomps","nodes","levels","clean"];
+function readAchievements(){
+  const result={unlocked:[],stats:{}};
+  try{
+    const saved=JSON.parse(localStorage.getItem(achievementKey)||"{}");
+    result.unlocked=Array.isArray(saved.unlocked)?saved.unlocked.filter(id=>achievementList.some(a=>a.id===id)):[];
+    for(const key of statNames)result.stats[key]=Math.max(0,Math.floor(Number(saved.stats?.[key])||0));
+  }catch(_){}
+  return result;
+}
+let achievements=readAchievements(), toastTimer, toastQueue=[], toastShowing=false;
+function showAchievement(){
+  if(toastShowing || !toastQueue.length)return;
+  const a=toastQueue.shift(),el=$("achievementToast");
+  el.textContent="🏆 Достижение · "+a.name;el.hidden=false;toastShowing=true;
+  toastTimer=setTimeout(()=>{el.hidden=true;toastShowing=false;showAchievement();},2600);
+}
+function checkAchievements(){
+  let changed=false;
+  for(const a of achievementList){
+    if(!achievements.unlocked.includes(a.id) && a.test(achievements.stats)){
+      achievements.unlocked.push(a.id);toastQueue.push(a);changed=true;
+    }
+  }
+  if(changed){try{localStorage.setItem(achievementKey,JSON.stringify(achievements));}catch(_){} showAchievement();}
+}
+function countAchievement(key){
+  achievements.stats[key]=(achievements.stats[key]||0)+1;
+  checkAchievements();
+  try{localStorage.setItem(achievementKey,JSON.stringify(achievements));}catch(_){}
+}
+function openAchievements(){
+  const wasPlaying=state==="playing";
+  if(wasPlaying)togglePause();
+  const list=$("achievementList");list.replaceChildren();
+  const summary=document.createElement("p");summary.className="progress-summary";
+  summary.textContent="Открыто "+achievements.unlocked.length+" / "+achievementList.length;list.append(summary);
+  for(const a of achievementList){
+    const open=achievements.unlocked.includes(a.id),row=document.createElement("div");
+    row.className="achievement-row"+(open?" unlocked":"");
+    const title=document.createElement("b"),hint=document.createElement("span");
+    title.textContent=open?"🏆 "+a.name:"🔒 Секретное достижение";
+    hint.textContent=open?a.hint:"Условие скрыто";
+    row.append(title,hint);list.append(row);
+  }
+  $("achievementPicker").onclose=()=>{if(wasPlaying && state==="paused")start();};
+  $("achievementPicker").showModal();
+}
+$("chooseAchievements").addEventListener("click",openAchievements);
+$("closeAchievements").addEventListener("click",()=>$("achievementPicker").close());
 
 </script>
 <script>

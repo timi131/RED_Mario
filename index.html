@@ -25,6 +25,7 @@
       <div class="stat"><span class="stat-icon packet" aria-hidden="true">✉</span><span><small>ПАКЕТЫ</small><b id="coins">0</b></span></div>
       <div class="stat"><span class="stat-icon level-icon" aria-hidden="true">▥</span><span><small>УРОВЕНЬ</small><b id="level">1 / 30</b></span></div>
       <div class="stat"><span class="stat-icon heart" aria-hidden="true">♥</span><span><small>ЖИЗНИ</small><b id="lives">3</b></span></div>
+      <button id="chooseAchievements" class="choose-level" type="button" aria-haspopup="dialog" aria-label="Достижения">🏆 <span>Достижения</span></button>
       <button id="chooseLevel" class="choose-level" type="button" aria-haspopup="dialog">▦ <span>Уровни</span></button>
       <button id="fullscreen" class="fullscreen" type="button" aria-label="На весь экран" title="На весь экран">⛶</button>
       <button id="pause" class="pause" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
@@ -72,6 +73,12 @@
   <button id="closePicker" class="close-picker" type="button" aria-label="Закрыть">×</button></div>
   <div id="levelList" class="level-list"></div>
 </dialog>
+<dialog id="achievementPicker" aria-labelledby="achievementTitle">
+  <div class="picker-head"><div><div class="eyebrow">REDSMS ARCADE</div><h2 id="achievementTitle">Достижения</h2></div>
+  <button id="closeAchievements" class="close-picker" aria-label="Закрыть">×</button></div>
+  <div id="achievementList" class="level-list"></div>
+</dialog>
+<div id="achievementToast" class="achievement-toast" role="status" hidden></div>
 <div id="bootWarning" class="boot-warning" role="alert" hidden>
   Игра не смогла загрузиться. <button type="button" onclick="location.reload()">Перезагрузить</button>
 </div>
@@ -85,6 +92,7 @@ window.addEventListener("error", function (event) {
 <script src="levels.js"></script>
 <script src="progress.js"></script>
 <script src="game.js"></script>
+<script src="achievements.js"></script>
 <script src="picker.js"></script>
 <script src="mobile.js"></script>
 </body>

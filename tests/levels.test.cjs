@@ -9,10 +9,10 @@ const make=()=>({getContext:()=>ctx,addEventListener:noop,querySelector:()=>({te
 const document={getElementById:id=>els[id] ||= make(),querySelectorAll:()=>[],addEventListener:noop,activeElement:null,createElement:make,body:{classList:{toggle:noop}}};
 const storage={};
 const localStorage={getItem:k=>storage[k]??null,setItem:(k,v)=>{storage[k]=v;}};
-const sandbox={document,localStorage,window:{addEventListener:noop,matchMedia:()=>({matches:false})},performance:{now:()=>0},requestAnimationFrame:noop,HTMLElement:class{},console,Math};
+const sandbox={document,localStorage,setTimeout:noop,window:{addEventListener:noop,matchMedia:()=>({matches:false})},performance:{now:()=>0},requestAnimationFrame:noop,HTMLElement:class{},console,Math};
 vm.createContext(sandbox);
 const run=s=>vm.runInContext(s,sandbox);
-for(const f of ["levels.js","progress.js","game.js","picker.js"])run(fs.readFileSync(path.join(root,f),"utf8"));
+for(const f of ["levels.js","progress.js","game.js","achievements.js","picker.js"])run(fs.readFileSync(path.join(root,f),"utf8"));
 assert.equal(run("maps.length"),30);
 assert.equal(run("new Set(maps.map(m=>m.name)).size"),30);
 const issues=run(`maps.flatMap((m,i)=>{

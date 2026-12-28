@@ -107,6 +107,7 @@ public final class MainActivity extends Activity {
         game.evaluateJavascript(
             "(function(){var p=document.getElementById('levelPicker');" +
             "if(p && p.open){p.close();return true;}" +
+            "var a=document.getElementById('achievementPicker');if(a && a.open){a.close();return true;}" +
             "if(typeof state !== 'undefined' && state === 'playing'){togglePause();return true;}" +
             "return false;})()",
             result -> {

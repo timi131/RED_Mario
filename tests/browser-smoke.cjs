@@ -26,7 +26,7 @@ function testPage(file){
   },createElement:()=>new Element(),querySelector:()=>new Element(),querySelectorAll:()=>[],
   addEventListener:(type,fn)=>{(listeners[type]??=[]).push(fn);}};
   const storage={};let frame;
-  const sandbox={document,HTMLElement:Element,window:{addEventListener:noop,matchMedia:()=>({matches:false})},
+  const sandbox={document,setTimeout:noop,HTMLElement:Element,window:{addEventListener:noop,matchMedia:()=>({matches:false})},
     localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>storage[k]=v},
     performance:{now:()=>0},requestAnimationFrame:fn=>{frame=fn;},console,Math};
   sandbox.window.window=sandbox.window;

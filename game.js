@@ -24,7 +24,7 @@ const maps = [
    enemies:[[360,402,310,490],[810,402,700,1040],[1380,402,1240,1580],[1950,402,1790,2180],[2510,402,2380,2770],[3110,402,2980,3390],[3740,402,3590,3990]]}
 ];
 maps.push(...createExtraLevels());
-let levelStartCoins=0, noticeUntil=0, lastRoutePercent=-1;
+let attemptLives=3, levelStartCoins=0, noticeUntil=0, lastRoutePercent=-1;
 let state = "ready", level = 0, coins = 0, lives = 3, map, player, pickups, enemies, particles, camera = 0, clock = 0, soundOn = true, audio, keys = new Set(), jumpBuffer = 0, checkpoint = 0;
 function beep(freq=440, duration=.09, type="sine", end=0) {
   if (!soundOn) return;
@@ -40,7 +40,7 @@ function beep(freq=440, duration=.09, type="sine", end=0) {
 }
 function loadLevel() {
   map=maps[level]; checkpoint=0; camera=0; keys.clear(); jumpBuffer=0;
-  levelStartCoins=coins; noticeUntil=0; lastRoutePercent=-1;
+  levelStartCoins=coins; attemptLives=lives; noticeUntil=0; lastRoutePercent=-1;
   player={x:85,y:FLOOR-34,w:24,h:34,vx:0,vy:0,ground:true,face:1,coyote:.1,inv:0};
   pickups=[];
   map.ground.forEach(([a,b]) => {for(let x=a+100;x<b-35;x+=76) pickups.push({x,y:FLOOR-35,got:false});});
@@ -112,7 +112,7 @@ const bindings={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",Spa
 function press(key){if(key==="jump"&&!keys.has(key)) jumpBuffer=.13; keys.add(key);}
 function release(key){keys.delete(key); if(key==="jump" && player.vy< -220) player.vy=-220;}
 document.addEventListener("keydown",e=>{
-  if($("levelPicker").open)return;
+  if($("levelPicker").open || $("achievementPicker").open)return;
   if(bindings[e.code] && state==="playing"){e.preventDefault();if(!e.repeat) press(bindings[e.code]);}
   else if(e.code==="KeyP"&&!e.repeat){e.preventDefault();togglePause();}
   else if(e.code==="KeyR"&&!e.repeat){e.preventDefault();restart();}
@@ -159,7 +159,7 @@ function step(dt){
   const dir=(keys.has("right")?1:0)-(keys.has("left")?1:0);
   if(dir){p.face=dir;p.vx=Math.max(-255,Math.min(255,p.vx+dir*2100*dt));}
   else {p.vx*=Math.pow(.0003,dt);if(Math.abs(p.vx)<3)p.vx=0;}
-  if(jumpBuffer>0 && p.coyote>0){p.vy=-610;p.ground=false;p.coyote=0;jumpBuffer=0;beep(340,.15,"square",620);}
+  if(jumpBuffer>0 && p.coyote>0){countAchievement("jumps");p.vy=-610;p.ground=false;p.coyote=0;jumpBuffer=0;beep(340,.15,"square",620);}
   p.x=Math.max(0,Math.min(map.length-24,p.x+p.vx*dt));
   const solids=map.ground.map(([a,b])=>({x:a,y:FLOOR,w:b-a,h:120})).concat(map.platforms.map(([x,y,w])=>({x,y,w,h:18})));
   for(const s of solids){
@@ -177,7 +177,7 @@ function step(dt){
   }
   for(const c of pickups){
     if(!c.got && Math.abs(p.x+p.w/2-c.x)<22 && Math.abs(p.y+p.h/2-c.y)<26){
-      c.got=true;coins++;burst(c.x,c.y,"#ff5361",6);beep(760,.1,"sine",1100);updateHud();
+      c.got=true;coins++;countAchievement("packets");burst(c.x,c.y,"#ff5361",6);beep(760,.1,"sine",1100);updateHud();
     }
   }
   for(const e of enemies){
@@ -185,7 +185,7 @@ function step(dt){
     e.x+=e.dir*58*dt;
     if(e.x<=e.min){e.x=e.min;e.dir=1;} if(e.x>=e.max){e.x=e.max;e.dir=-1;}
     if(p.x<e.x+25 && p.x+p.w>e.x && p.y<e.y+23 && p.y+p.h>e.y){
-      if(p.vy>0 && oldY+p.h<=e.y+10){e.alive=false;p.vy=-390;p.ground=false;burst(e.x+12,e.y,"#ff7980");beep(280,.12,"square",150);}
+      if(p.vy>0 && oldY+p.h<=e.y+10){e.alive=false;countAchievement("stomps");p.vy=-390;p.ground=false;burst(e.x+12,e.y,"#ff7980");beep(280,.12,"square",150);}
       else hurt();
     }
   }
@@ -193,12 +193,15 @@ function step(dt){
   for(const [a,b] of map.ground){
     if(p.ground && p.x>a+70 && p.x<b-30 && a+35>checkpoint){
       checkpoint=a+35;
-      if(a>0){noticeUntil=clock+1.6;burst(a+18,FLOOR-45,"#64c9a1",12);beep(540,.15,"triangle",810);}
+      if(a>0){countAchievement("nodes");noticeUntil=clock+1.6;burst(a+18,FLOOR-45,"#64c9a1",12);beep(540,.15,"triangle",810);}
     }
   }
   updateRoute();
   if(p.x>map.length-95 && p.ground){
     recordLevel(level,coins-levelStartCoins);
+    countAchievement("levels");
+    if(lives===attemptLives)countAchievement("clean");
+    checkAchievements();
     state=level===maps.length-1?"won":"clear";beep(520,.3,"triangle",1040);overlay(state);
   }
   camera+=(Math.max(0,Math.min(map.length-viewWidth,p.x-viewWidth*.323))-camera)*Math.min(1,dt*7);
