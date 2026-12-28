@@ -132,3 +132,8 @@ footer{text-align:center;font-size:12px;color:#858b95;margin-top:24px}footer spa
 .achievement-toast{position:fixed;z-index:250;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#292c36;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 5px 20px #2224;font-weight:750;font-size:14px;pointer-events:none;max-width:90vw;text-align:center}
 .achievement-toast[hidden]{display:none}
 @media(max-width:700px){.hud{gap:5px}.hud .stat{gap:3px}.hud .choose-level{padding:5px 7px}.hud .choose-level span{display:none}#chooseAchievements{margin-left:auto}}
+.power-status{margin:0 12px 8px;padding:5px 10px;background:#fff2d9;color:#83460d;border-radius:8px;font-size:12px;font-weight:750}
+.power-status[hidden]{display:none}
+@media (pointer:coarse) and (orientation:landscape), (max-width:900px) and (max-height:500px) and (orientation:landscape){
+ .game-session .power-status{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 59px);right:10px;margin:0}
+}

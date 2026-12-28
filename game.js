@@ -24,6 +24,7 @@ const maps = [
    enemies:[[360,402,310,490],[810,402,700,1040],[1380,402,1240,1580],[1950,402,1790,2180],[2510,402,2380,2770],[3110,402,2980,3390],[3740,402,3590,3990]]}
 ];
 maps.push(...createExtraLevels());
+let bonusBlocks=[], powerNotice="", powerNoticeUntil=0;
 let attemptLives=3, levelStartCoins=0, noticeUntil=0, lastRoutePercent=-1;
 let state = "ready", level = 0, coins = 0, lives = 3, map, player, pickups, enemies, particles, camera = 0, clock = 0, soundOn = true, audio, keys = new Set(), jumpBuffer = 0, checkpoint = 0;
 function beep(freq=440, duration=.09, type="sine", end=0) {
@@ -41,10 +42,19 @@ function beep(freq=440, duration=.09, type="sine", end=0) {
 function loadLevel() {
   map=maps[level]; checkpoint=0; camera=0; keys.clear(); jumpBuffer=0;
   levelStartCoins=coins; attemptLives=lives; noticeUntil=0; lastRoutePercent=-1;
-  player={x:85,y:FLOOR-34,w:24,h:34,vx:0,vy:0,ground:true,face:1,coyote:.1,inv:0};
+  player={x:85,y:FLOOR-34,w:24,h:34,vx:0,vy:0,ground:true,face:1,coyote:.1,inv:0,grown:false,star:0,magnet:0,speed:0};
   pickups=[];
   map.ground.forEach(([a,b]) => {for(let x=a+100;x<b-35;x+=76) pickups.push({x,y:FLOOR-35,got:false});});
   map.platforms.forEach(([x,y,w])=>{for(let j=25;j<w-12;j+=48) pickups.push({x:x+j,y:y-23,got:false});});
+  bonusBlocks=[];
+  const powers=["grow","star","magnet","speed","life"];
+  map.ground.forEach(([a,b],i)=>{
+    const candidates=[a+(b-a)*.82,a+(b-a)*.57,a+(b-a)*.38];
+    const x=candidates.find(x=>x>a+100 && x<b-55 && !map.platforms.some(([px,py,w])=>x<px+w+12 && x+27>px-12 && py<350 && py+18>292));
+    if(x!==undefined && (i>0 || level%2===0))bonusBlocks.push({x:Math.round(x/3)*3,y:312,type:powers[(level+i)%powers.length],used:false});
+  });
+  powerNotice="";powerNoticeUntil=0;
+  $("powerStatus").textContent="";$("powerStatus").hidden=true;
   enemies=map.enemies.map(([x,y,min,max],i)=>({x,y:y-23,min,max,dir:i%2?1:-1,alive:true}));
   particles=[]; updateHud();
 }
@@ -144,8 +154,31 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden && state===
 function burst(x,y,color,n=9){
   for(let i=0;i<n;i++) particles.push({x,y,vx:(Math.random()-.5)*230,vy:-Math.random()*230,life:.35+Math.random()*.4,color});
 }
+const powerNames={grow:"Рост",star:"Неуязвимость",magnet:"Магнит SMS",speed:"Ускорение",life:"Дополнительная жизнь"};
+function powerMessage(text){powerNotice=text;powerNoticeUntil=clock+2;}
+function shrink(){
+  if(!player.grown)return;
+  player.y+=player.h-34;player.h=34;player.grown=false;
+}
+function grantPower(type){
+  const p=player;
+  if(type==="grow"){
+    if(!p.grown){
+      const top=p.y-12;
+      const blocked=map.platforms.some(([x,y,w])=>p.x<x+w && p.x+p.w>x && top<y+18 && p.y>y);
+      if(!blocked){p.y=top;p.h=46;p.grown=true;}
+      else {p.inv=Math.max(p.inv,3);powerMessage("Защита");return;}
+    }else p.inv=Math.max(p.inv,3);
+  }
+  if(type==="star")p.star=10;
+  if(type==="magnet")p.magnet=15;
+  if(type==="speed")p.speed=12;
+  if(type==="life"){if(lives<9)lives++;updateHud();}
+  powerMessage(powerNames[type]);burst(p.x+12,p.y,"#ffcb52",18);beep(520,.22,"triangle",1050);
+}
 function hurt(){
-  if(player.inv>0) return;
+  if(player.inv>0 || player.star>0)return;
+  if(player.grown){shrink();player.inv=1.7;powerMessage("Рост потерян");beep(280,.18,"triangle",130);return;}
   lives--; beep(240,.25,"triangle",85); updateHud();
   if(lives<=0){state="lost";overlay(state);return;}
   player.x=checkpoint;player.y=FLOOR-34;player.vy=0;player.vx=0;player.inv=1.7;player.ground=true;camera=Math.max(0,checkpoint-220);
@@ -154,10 +187,12 @@ function step(dt){
   clock+=dt;
   if(state!=="playing")return;
   const p=player, oldX=p.x, oldY=p.y;
-  p.inv=Math.max(0,p.inv-dt); jumpBuffer=Math.max(0,jumpBuffer-dt);
+  p.inv=Math.max(0,p.inv-dt);
+  for(const key of ["star","magnet","speed"])p[key]=Math.max(0,p[key]-dt);
+  jumpBuffer=Math.max(0,jumpBuffer-dt);
   p.coyote=p.ground?.1:Math.max(0,p.coyote-dt);
   const dir=(keys.has("right")?1:0)-(keys.has("left")?1:0);
-  if(dir){p.face=dir;p.vx=Math.max(-255,Math.min(255,p.vx+dir*2100*dt));}
+  if(dir){p.face=dir;p.vx=Math.max(-(p.speed>0?340:255),Math.min(p.speed>0?340:255,p.vx+dir*2100*dt));}
   else {p.vx*=Math.pow(.0003,dt);if(Math.abs(p.vx)<3)p.vx=0;}
   if(jumpBuffer>0 && p.coyote>0){countAchievement("jumps");p.vy=-610;p.ground=false;p.coyote=0;jumpBuffer=0;beep(340,.15,"square",620);}
   p.x=Math.max(0,Math.min(map.length-24,p.x+p.vx*dt));
@@ -175,7 +210,16 @@ function step(dt){
       else if(oldY>=s.y+s.h-1 && p.vy<0){p.y=s.y+s.h;p.vy=0;}
     }
   }
+  for(const b of bonusBlocks){
+    if(!b.used && p.vy<0 && oldY>=b.y+24-1 && p.y<=b.y+24 && p.x<b.x+27 && p.x+p.w>b.x){
+      b.used=true;p.y=b.y+24;p.vy=0;grantPower(b.type);
+    }
+  }
   for(const c of pickups){
+    if(!c.got && p.magnet>0){
+      const dx=p.x+p.w/2-c.x,dy=p.y+p.h/2-c.y,dist=Math.hypot(dx,dy);
+      if(dist<125 && dist>1){c.x+=dx/dist*210*dt;c.y+=dy/dist*210*dt;}
+    }
     if(!c.got && Math.abs(p.x+p.w/2-c.x)<22 && Math.abs(p.y+p.h/2-c.y)<26){
       c.got=true;coins++;countAchievement("packets");burst(c.x,c.y,"#ff5361",6);beep(760,.1,"sine",1100);updateHud();
     }
@@ -185,11 +229,14 @@ function step(dt){
     e.x+=e.dir*58*dt;
     if(e.x<=e.min){e.x=e.min;e.dir=1;} if(e.x>=e.max){e.x=e.max;e.dir=-1;}
     if(p.x<e.x+25 && p.x+p.w>e.x && p.y<e.y+23 && p.y+p.h>e.y){
-      if(p.vy>0 && oldY+p.h<=e.y+10){e.alive=false;countAchievement("stomps");p.vy=-390;p.ground=false;burst(e.x+12,e.y,"#ff7980");beep(280,.12,"square",150);}
+      if(p.star>0){e.alive=false;countAchievement("stomps");burst(e.x+12,e.y,"#ffcb52");beep(440,.1,"triangle",700);}
+      else if(p.vy>0 && oldY+p.h<=e.y+10){e.alive=false;countAchievement("stomps");p.vy=-390;p.ground=false;burst(e.x+12,e.y,"#ff7980");beep(280,.12,"square",150);}
       else hurt();
     }
   }
-  if(p.y>H+50){if(p.inv>0)p.inv=0;hurt();}
+  if(p.y>H+50){p.star=0;p.inv=0;if(p.grown)shrink();hurt();}
+  const active=[p.grown?"Рост":"",p.star>0?"Звезда "+Math.ceil(p.star)+"с":"",p.magnet>0?"Магнит "+Math.ceil(p.magnet)+"с":"",p.speed>0?"Скорость "+Math.ceil(p.speed)+"с":""].filter(Boolean).join(" · ");
+  if($("powerStatus").textContent!==active){$("powerStatus").textContent=active;$("powerStatus").hidden=!active;}
   for(const [a,b] of map.ground){
     if(p.ground && p.x>a+70 && p.x<b-30 && a+35>checkpoint){
       checkpoint=a+35;
@@ -319,6 +366,13 @@ function drawWorld(){
   for(const [x,y,w] of map.platforms) if(visible(x,w)){
     terrain(x,y,w,21,true);rect(x+9,y+21,w-18,6,map.dark);
   }
+  for(const b of bonusBlocks)if(visible(b.x,27)){
+    if(b.used){rect(b.x,b.y,27,24,"#8e6570");rect(b.x+3,b.y+3,21,3,"#d7acb2");}
+    else{
+      // A faint glimmer hints at the hidden block.
+      if(Math.sin(clock*3+b.x)>.15){rect(b.x+12,b.y+9,3,9,"#ef9c71");rect(b.x+9,b.y+12,9,3,"#ef9c71");}
+    }
+  }
   for(const c of pickups)if(!c.got && visible(c.x,12)){
     const bob=Math.round(Math.sin(clock*4+c.x*.04))*3;
     envelope(c.x,c.y+bob);
@@ -349,6 +403,8 @@ function drawPlayer(){
   const x=preview?(viewWidth<800?viewWidth-75:789):Math.round(p.x/3)*3, y=preview?FLOOR-(viewWidth<800?51:85):Math.round(p.y/3)*3;
   ctx.save();ctx.translate(x+(p.face<0?24:0),y);ctx.scale(p.face,1);
   if(preview)ctx.scale(viewWidth<800?1.5:2.5,viewWidth<800?1.5:2.5);
+  else if(p.grown){ctx.translate(0,-12);ctx.scale(1,46/34);}
+  if(p.star>0 && Math.floor(clock*9)%2===0){rect(-3,-3,30,39,"#ffdb61");}
   // A little running SMS bubble.
   rect(0,3,24,21,"#b92336");rect(3,0,18,3,"#b92336");
   rect(3,3,18,15,"#fff7f3");rect(3,18,9,3,"#fff7f3");
@@ -369,6 +425,11 @@ function label(x,y,text,color){
   d.fillStyle=color;d.textAlign="center";d.textBaseline="middle";d.fillText(text,x,y-5);
 }
 function drawLabels(){
+  if(state==="playing" && clock<powerNoticeUntil){
+    const d=display;d.save();d.fillStyle="#9b4a16";d.beginPath();d.roundRect(viewWidth/2-100,76,200,28,8);d.fill();
+    d.fillStyle="#fff";d.font="700 13px Arial, sans-serif";d.textAlign="center";d.textBaseline="middle";
+    d.fillText("★ "+powerNotice,viewWidth/2,90);d.restore();
+  }
   if(state==="playing" && clock<noticeUntil){
     const d=display;
     d.save();d.fillStyle="#237b5e";d.beginPath();d.roundRect(viewWidth/2-89,44,178,28,8);d.fill();

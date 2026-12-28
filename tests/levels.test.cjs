@@ -24,7 +24,7 @@ const issues=run(`maps.flatMap((m,i)=>{
 })`);
 assert.equal(issues.length,0,JSON.stringify(issues));
 const results=run(`Array.from({length:30},(_,i)=>{
- level=i;coins=0;lives=99;loadLevel();state="playing";enemies=[];press("right");
+ level=i;coins=0;lives=99;loadLevel();state="playing";enemies=[];bonusBlocks=[];press("right");
  let held=0,ticks=0;
  for(;ticks<12000 && state==="playing";ticks++){
   const island=map.ground.find(([a,b])=>player.x>=a-24 && player.x<b);
@@ -50,3 +50,11 @@ assert.equal(run("nextUnfinished(30)"),-1);
 run("delete progress.best[0];recordLevel(0,17);recordLevel(0,3);");
 assert.equal(run("readProgress().best[0]"),17);
 console.log("Completion and best-score persistence passed.");
+
+run('level=0;coins=0;lives=3;loadLevel();state="playing";grantPower("grow");');
+assert.equal(run('player.h'),46);
+run('hurt()');assert.equal(run('player.h'),34);assert.equal(run('lives'),3);
+run('grantPower("star");player.inv=0;hurt()');assert.equal(run('lives'),3);
+run('grantPower("life")');assert.equal(run('lives'),4);
+run('grantPower("magnet");grantPower("speed")');assert.ok(run('player.magnet>0 && player.speed>0'));
+console.log("Bonus effects passed.");
