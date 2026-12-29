@@ -39,10 +39,10 @@ const results=run(`Array.from({length:30},(_,i)=>{
 const failed=results.filter(r=>!["clear","won"].includes(r.state)||r.lost>0);
 assert.equal(failed.length,0,JSON.stringify(failed));
 console.log("30 levels passed geometry and automated traversal (without enemies).");
-run('window.matchMedia=()=>({matches:true});resizeGame();render();');
-assert.equal(run('viewWidth'),480);
-run('window.matchMedia=()=>({matches:false});resizeGame();render();');
-assert.equal(run('viewWidth'),960);
+run('window.innerWidth=390;window.innerHeight=844;resizeGame();render();');
+assert.equal(run('viewWidth'),222);
+run('window.innerWidth=1920;window.innerHeight=1080;resizeGame();render();');
+assert.equal(run('viewWidth'),852);
 console.log("Portrait and landscape viewport rendering passed.");
 
 assert.equal(run("completedCount()"),30);

@@ -72,14 +72,13 @@ function updateHud(){
   document.body.classList.toggle("game-active",state==="playing");
   document.body.classList.toggle("game-session",state!=="ready");
   $("coins").textContent=coins; $("level").textContent=(level+1)+" / "+maps.length;
-  $("lives").textContent=lives; $("world").textContent=String(level+1).padStart(2,"0")+" · "+maps[level].name;
-  $("status").textContent=({ready:"Ожидание запуска",playing:"Игра идёт",paused:"Пауза",lost:"Игра окончена",clear:"Уровень пройден",won:"Приключение завершено"})[state];
+  $("lives").textContent=lives;
   $("pause").textContent=state==="paused"?"▶":"Ⅱ";
   $("pause").setAttribute("aria-label",state==="paused"?"Продолжить":"Пауза");
 }
 function overlay(mode) {
   const specs={
-    ready:["✉","СЕТЬ ГОТОВА","Начнём игру","Помоги SMS-сообщению добраться до узла доставки.","Играть"],
+    ready:["✉","СЕТЬ ГОТОВА","Начнём игру","← → и пробел или экранные кнопки","Играть"],
     paused:["Ⅱ","ИГРА НА ПАУЗЕ","Пауза","Сообщение ждёт продолжения.","Продолжить"],
     lost:["♥","ПОПЫТКА ЗАВЕРШЕНА","Игра окончена","Пакетов собрано: "+coins+". Попробуем ещё?","Заново"],
     clear:["⚑","УРОВЕНЬ ПРОЙДЕН","Отличный прыжок!","Следующий сетевой узел уже ждёт.","Дальше"],
@@ -87,8 +86,8 @@ function overlay(mode) {
   };
   $("overlay").hidden=mode==="playing";
   if(mode!=="playing"){
-    const [mark,kicker,title,desc,button]=specs[mode];
-    $("mark").textContent=mark; $("kicker").textContent=kicker; $("overlayTitle").textContent=title;
+    const [,,title,desc,button]=specs[mode];
+    $("overlayTitle").textContent=title;
     $("overlayText").textContent=desc; $("primary").innerHTML=button+' <span>→</span>';
   }
   const next=nextUnfinished(maps.length);
@@ -272,7 +271,7 @@ const operators=[
 ];
 function cityLayer(rate,base,color,seed,spacing){
   const offset=camera*rate, first=Math.floor(offset/spacing)-1;
-  for(let i=first;i<first+14;i++){
+  for(let i=first;i<first+Math.ceil(viewWidth/spacing)+2;i++){
     const x=i*spacing-offset, w=spacing*(.62+noise(i+seed)*.3);
     const h=38+noise(i*7+seed)*105, y=base-h;
     rect(x,y,w,h+30,color);
@@ -304,10 +303,10 @@ function radio(x,y,color,scale=1){
 function background(){
   const g=ctx.createLinearGradient(0,0,0,480);
   g.addColorStop(0,map.sky[0]);g.addColorStop(.62,map.sky[1]);g.addColorStop(1,map.sky[2]);
-  ctx.fillStyle=g;ctx.fillRect(0,0,960,480);
+  ctx.fillStyle=g;ctx.fillRect(0,0,viewWidth,H);
   // The network grid and its dotted connections sit behind the city.
-  for(let x=-(camera*.08%48);x<960;x+=48)rect(x,0,3,480,"#ffffff35");
-  for(let y=24;y<390;y+=48)rect(0,y,960,3,"#ffffff35");
+  for(let x=-(camera*.08%48);x<viewWidth;x+=48)rect(x,0,3,480,"#ffffff35");
+  for(let y=24;y<390;y+=48)rect(0,y,viewWidth,3,"#ffffff35");
   for(let i=0;i<9;i++){
     const x=((i*153-camera*.14)%1377+1377)%1377-75;
     const y=45+noise(i+55)*105;
@@ -316,7 +315,7 @@ function background(){
   }
   cityLayer(.17,315,map.far,18,105);
   cityLayer(.30,367,map.hill,57,125);
-  for(let i=Math.floor(camera*.38/230)-1;i<Math.floor(camera*.38/230)+6;i++){
+  for(let i=Math.floor(camera*.38/230)-1;i<Math.floor(camera*.38/230)+Math.ceil(viewWidth/230)+1;i++){
     const x=i*230-camera*.38;
     radio(x,365,"#a96877",.75+noise(i+4)*.35);
   }
@@ -354,7 +353,7 @@ function drawBot(e){
 }
 function drawWorld(){
   ctx.save();ctx.translate(-Math.round(camera/3)*3,0);
-  const visible=(x,w=0)=>x+w>camera-60 && x<camera+W+60;
+  const visible=(x,w=0)=>x+w>camera-60 && x<camera+viewWidth+60;
   for(const [a,b] of map.ground){
     if(!visible(a,b-a))continue;
     terrain(a,FLOOR,b-a,100);
@@ -441,23 +440,7 @@ function drawLabels(){
     const e=enemies[i],x=e.x+12-offset;
     if(e.alive && x>30 && x<viewWidth-30)label(x,e.y-12,operators[i%operators.length].name,"#42414a");
   }
-  if(state==="ready" && viewWidth>=800){
-    const d=display;
-    d.save();
-    d.strokeStyle="#d74855";d.lineWidth=2;d.setLineDash([5,6]);
-    d.beginPath();d.moveTo(816,202);d.lineTo(816,299);d.stroke();d.setLineDash([]);
-    d.shadowColor="#a42b3d30";d.shadowBlur=12;d.shadowOffsetY=5;
-    d.fillStyle="#fff9f6";d.beginPath();d.roundRect(665,124,220,78,14);d.fill();
-    d.shadowColor="transparent";
-    d.fillStyle="#e63240";d.beginPath();d.roundRect(679,138,39,39,9);d.fill();
-    d.strokeStyle="#fff";d.lineWidth=2;d.lineJoin="round";
-    d.strokeRect(687,149,23,16);d.beginPath();d.moveTo(687,149);d.lineTo(698.5,158);d.lineTo(710,149);d.stroke();
-    d.textAlign="left";d.textBaseline="middle";d.fillStyle="#292c36";
-    d.font="700 17px Arial, sans-serif";d.fillText("SMS в пути",729,149);
-    d.fillStyle="#68707c";d.font="13px Arial, sans-serif";d.fillText("Сеть подключена",729,170);
-    d.fillStyle="#20a968";d.beginPath();d.arc(696,188,3,0,Math.PI*2);d.fill();
-    d.restore();
-  }
+
 }
 function render(){
   ctx.setTransform(1/3,0,0,1/3,0,0);
@@ -465,9 +448,10 @@ function render(){
   display.clearRect(0,0,viewWidth,H);display.drawImage(buffer,0,0,viewWidth/3,buffer.height,0,0,viewWidth,H);drawLabels();
 }
 function resizeGame(){
-  const next=window.matchMedia("(max-width: 700px) and (orientation: portrait)").matches?480:W;
+  const ratio=(window.innerWidth || W)/(window.innerHeight || H);
+  const next=Math.max(3,Math.round(H*ratio/3)*3);
   if(next!==viewWidth){
-    viewWidth=next;canvas.width=viewWidth;canvas.height=H;
+    viewWidth=next;canvas.width=viewWidth;canvas.height=H;buffer.width=viewWidth/3;
     display.imageSmoothingEnabled=false;
     if(player && map) camera=Math.max(0,Math.min(map.length-viewWidth,player.x-viewWidth*.323));
   }

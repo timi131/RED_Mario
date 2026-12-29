@@ -137,3 +137,36 @@ footer{text-align:center;font-size:12px;color:#858b95;margin-top:24px}footer spa
 @media (pointer:coarse) and (orientation:landscape), (max-width:900px) and (max-height:500px) and (orientation:landscape){
  .game-session .power-status{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 59px);right:10px;margin:0}
 }
+
+/* The game fills the viewport in every game state. */
+body{overflow:hidden;background:#f1d6db}
+body .shell,body.game-session .shell,body.immersive .shell{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;overflow:hidden
+}
+body .shell .cabinet{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;padding:0;box-shadow:none;background:none;overflow:hidden}
+body .shell .screen{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;margin:0}
+body .shell canvas{width:100%;height:100%;object-fit:fill}
+body .shell .hud{
+  position:absolute;z-index:4;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+  display:flex;align-items:center;gap:5px;padding:0;background:none
+}
+.hud .stat,.hud button{height:38px;border:0;border-radius:8px;background:#fff8f4eb;padding:0 6px}
+.hud .stat-icon{width:auto;background:none}
+.hud button{min-width:34px;width:auto;margin:0}
+.hud .choose-level span{display:none}
+.hud #chooseAchievements{margin-left:auto}
+body .shell .route-progress{
+  position:absolute;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 42px);
+  left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));padding:0;background:none
+}
+body .shell .power-status{position:absolute;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 52px);left:max(8px,env(safe-area-inset-left));right:auto;margin:0}
+.shell .overlay{justify-content:center;background:#35202c38}
+.shell .panel{width:min(320px,90%);border:0;box-shadow:none;padding:18px;text-align:center}
+.panel-actions{justify-content:center}
+body .shell .touch{
+  position:absolute;z-index:3;bottom:0;left:0;right:0;pointer-events:none;
+  padding:8px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
+}
+body:not(.game-active) .shell .touch{visibility:hidden}
+body .shell .touch button{pointer-events:auto}
+@media(max-width:360px){.hud .stat-icon{font-size:14px}.hud .stat b{font-size:12px}.hud button{min-width:28px}}
